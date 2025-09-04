@@ -1,0 +1,1972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alira - AI Voice Assistant</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-card: #334155;
+            --bg-elevated: #475569;
+            --accent-blue: #3b82f6;
+            --accent-gray: #64748b;
+            --text-primary: #ffffff;
+            --text-secondary: #e2e8f0;
+            --text-dim: #94a3b8;
+            --border: #475569;
+            --border-light: #64748b;
+            --shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+            --shadow-blue: 0 10px 40px rgba(59, 130, 246, 0.2);
+            --glow-blue: 0 0 20px rgba(59, 130, 246, 0.3);
+            --gradient-bg: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--gradient-bg);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            font-weight: 400;
+        }
+
+        /* Subtle animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(59, 130, 246, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(100, 116, 139, 0.05) 0%, transparent 50%);
+            animation: float-particles 25s ease-in-out infinite;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        @keyframes float-particles {
+            0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 1; }
+            33% { transform: translateY(-10px) rotate(0.5deg); opacity: 0.8; }
+            66% { transform: translateY(5px) rotate(-0.5deg); opacity: 0.9; }
+        }
+
+        /* Brand Name in Corner */
+        .brand-name {
+            position: fixed;
+            top: 25px;
+            left: 25px;
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--text-primary);
+            z-index: 1000;
+            letter-spacing: -0.5px;
+        }
+
+        /* Settings Panel */
+        .settings-panel {
+            position: fixed;
+            top: 25px;
+            right: 25px;
+            display: flex;
+            gap: 12px;
+            z-index: 1000;
+        }
+
+        .settings-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 10px;
+            background: rgba(71, 85, 105, 0.3);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            backdrop-filter: blur(10px);
+        }
+
+        .settings-btn:hover {
+            background: rgba(71, 85, 105, 0.5);
+            color: var(--text-primary);
+            transform: translateY(-1px);
+        }
+
+        .settings-btn.active {
+            background: var(--accent-blue);
+            color: white;
+            box-shadow: var(--shadow-blue);
+        }
+
+        /* Main Container */
+        .main-container {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Chat Container - Upper Section */
+        .chat-container {
+            width: 100%;
+            height: 60vh;
+            overflow-y: auto;
+            padding: 30px;
+            background: rgba(51, 65, 85, 0.4);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            backdrop-filter: blur(15px);
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin-top: 80px;
+            margin-bottom: 30px;
+        }
+
+        .message {
+            display: flex;
+            gap: 15px;
+            max-width: 85%;
+            animation: message-slide-in 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        @keyframes message-slide-in {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+            box-shadow: var(--shadow);
+        }
+
+        .message.assistant .message-avatar {
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .message.user .message-avatar {
+            background: var(--accent-blue);
+            color: white;
+        }
+
+        .message-content {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 18px 22px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(10px);
+        }
+
+        .message.user .message-content {
+            background: var(--accent-blue);
+            color: white;
+            border: none;
+        }
+
+        .message-text {
+            font-size: 15px;
+            line-height: 1.5;
+            margin-bottom: 6px;
+            color: var(--text-primary);
+            font-weight: 400;
+        }
+
+        .message.user .message-text {
+            color: white;
+        }
+
+        .message-time {
+            font-size: 12px;
+            color: var(--text-dim);
+            opacity: 0.8;
+            font-weight: 500;
+        }
+
+        .message.user .message-time {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        /* Avatar Section - Lower Section */
+        .avatar-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .avatar-container {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        .avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-gray), var(--bg-elevated));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 35px;
+            color: white;
+            position: relative;
+            animation: avatar-breathe 4s ease-in-out infinite;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            z-index: 10;
+            border: 2px solid var(--border);
+        }
+
+        .avatar.listening {
+            animation: avatar-pulse 1s ease-in-out infinite;
+            background: linear-gradient(135deg, var(--accent-blue), #2563eb);
+            box-shadow: var(--glow-blue);
+        }
+
+        .avatar.processing {
+            animation: avatar-processing 2s linear infinite;
+            background: linear-gradient(135deg, var(--accent-gray), var(--bg-elevated));
+        }
+
+        .avatar.speaking {
+            animation: avatar-speaking 0.8s ease-in-out infinite;
+            background: linear-gradient(135deg, var(--accent-blue), #2563eb);
+            box-shadow: var(--glow-blue);
+        }
+
+        @keyframes avatar-breathe {
+            0%, 100% { 
+                transform: scale(1);
+                box-shadow: var(--shadow);
+            }
+            50% { 
+                transform: scale(1.02);
+                box-shadow: var(--shadow);
+            }
+        }
+
+        @keyframes avatar-pulse {
+            0%, 100% { 
+                transform: scale(1);
+                box-shadow: var(--glow-blue);
+            }
+            50% { 
+                transform: scale(1.08);
+                box-shadow: var(--glow-blue);
+            }
+        }
+
+        @keyframes avatar-processing {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes avatar-speaking {
+            0%, 100% { 
+                transform: scale(1);
+                box-shadow: var(--glow-blue);
+            }
+            50% { 
+                transform: scale(1.05);
+                box-shadow: var(--glow-blue);
+            }
+        }
+
+        /* Waveform Animation */
+        .waveform {
+            position: absolute;
+            bottom: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 3px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .waveform.active {
+            opacity: 1;
+        }
+
+        .wave-bar {
+            width: 4px;
+            height: 20px;
+            background: var(--accent-blue);
+            border-radius: 2px;
+            animation: wave-animation 0.8s ease-in-out infinite alternate;
+        }
+
+        .wave-bar:nth-child(1) { animation-delay: 0s; }
+        .wave-bar:nth-child(2) { animation-delay: 0.1s; }
+        .wave-bar:nth-child(3) { animation-delay: 0.2s; }
+        .wave-bar:nth-child(4) { animation-delay: 0.3s; }
+        .wave-bar:nth-child(5) { animation-delay: 0.4s; }
+        .wave-bar:nth-child(6) { animation-delay: 0.5s; }
+        .wave-bar:nth-child(7) { animation-delay: 0.6s; }
+
+        @keyframes wave-animation {
+            0% { 
+                height: 8px; 
+                background: var(--accent-gray);
+            }
+            100% { 
+                height: 28px; 
+                background: var(--accent-blue);
+            }
+        }
+
+        /* Status Text */
+        .status-text {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            text-align: center;
+            letter-spacing: -0.5px;
+        }
+
+        .status-subtitle {
+            font-size: 16px;
+            color: var(--text-secondary);
+            text-align: center;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+
+        /* Input Container */
+        .input-container {
+            width: 100%;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 18px 20px;
+            border: 1px solid var(--border);
+            backdrop-filter: blur(15px);
+            box-shadow: var(--shadow);
+        }
+
+        .text-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-size: 16px;
+            outline: none;
+            font-family: 'Inter', sans-serif;
+            padding: 8px 0;
+            font-weight: 400;
+        }
+
+        .text-input::placeholder {
+            color: var(--text-dim);
+            opacity: 0.8;
+        }
+
+        .send-button {
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            background: var(--accent-blue);
+            border: none;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow);
+        }
+
+        .send-button:hover {
+            transform: scale(1.05);
+            box-shadow: var(--glow-blue);
+        }
+
+        /* Permission Modal */
+        .permission-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.95);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            backdrop-filter: blur(15px);
+        }
+
+        .permission-modal.show {
+            display: flex;
+        }
+
+        .permission-content {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 40px;
+            text-align: center;
+            max-width: 480px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(20px);
+        }
+
+        .permission-content i {
+            font-size: 60px;
+            color: var(--accent-blue);
+            margin-bottom: 20px;
+        }
+
+        .permission-content h2 {
+            font-size: 26px;
+            margin-bottom: 16px;
+            color: var(--text-primary);
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .permission-content p {
+            font-size: 16px;
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+            line-height: 1.5;
+            font-weight: 400;
+        }
+
+        .permission-buttons {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+        }
+
+        .permission-btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .permission-btn.primary {
+            background: var(--accent-blue);
+            color: white;
+            box-shadow: var(--shadow-blue);
+        }
+
+        .permission-btn.primary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--glow-blue);
+        }
+
+        .permission-btn.secondary {
+            background: var(--bg-elevated);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+
+        .permission-btn.secondary:hover {
+            background: var(--border);
+            color: var(--text-primary);
+        }
+
+        /* Help Panel */
+        .help-panel {
+            position: fixed;
+            right: -380px;
+            top: 0;
+            width: 360px;
+            height: 100vh;
+            background: rgba(51, 65, 85, 0.95);
+            backdrop-filter: blur(20px);
+            border-left: 1px solid var(--border);
+            transition: right 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            z-index: 1500;
+            overflow-y: auto;
+            padding: 30px;
+        }
+
+        .help-panel.show {
+            right: 0;
+        }
+
+        .help-panel h3 {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+        }
+
+        .help-category {
+            margin-bottom: 20px;
+        }
+
+        .help-category h4 {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--accent-blue);
+            margin-bottom: 8px;
+        }
+
+        .help-command {
+            background: rgba(71, 85, 105, 0.3);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px 12px;
+            margin-bottom: 6px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        /* Statistics Panel */
+        .stats-panel {
+            position: fixed;
+            left: -330px;
+            top: 0;
+            width: 310px;
+            height: 100vh;
+            background: rgba(51, 65, 85, 0.95);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--border);
+            transition: left 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            z-index: 1500;
+            overflow-y: auto;
+            padding: 30px;
+        }
+
+        .stats-panel.show {
+            left: 0;
+        }
+
+        .stats-panel h3 {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+        }
+
+        .stat-item {
+            background: rgba(71, 85, 105, 0.3);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 18px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        /* Custom Scrollbar */
+        .chat-container::-webkit-scrollbar,
+        .help-panel::-webkit-scrollbar,
+        .stats-panel::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-container::-webkit-scrollbar-track,
+        .help-panel::-webkit-scrollbar-track,
+        .stats-panel::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 3px;
+        }
+
+        .chat-container::-webkit-scrollbar-thumb,
+        .help-panel::-webkit-scrollbar-thumb,
+        .stats-panel::-webkit-scrollbar-thumb {
+            background: var(--accent-blue);
+            border-radius: 3px;
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 50px 30px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state i {
+            font-size: 60px;
+            color: var(--accent-blue);
+            margin-bottom: 25px;
+        }
+
+        .empty-state h3 {
+            font-size: 24px;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .empty-state p {
+            font-size: 16px;
+            line-height: 1.5;
+            font-weight: 400;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .brand-name {
+                font-size: 20px;
+                top: 20px;
+                left: 20px;
+            }
+
+            .settings-panel {
+                top: 20px;
+                right: 20px;
+                gap: 8px;
+            }
+
+            .settings-btn {
+                width: 40px;
+                height: 40px;
+                font-size: 14px;
+            }
+
+            .main-container {
+                padding: 15px;
+            }
+
+            .chat-container {
+                height: 55vh;
+                padding: 25px;
+                margin-top: 70px;
+            }
+
+            .avatar {
+                width: 85px;
+                height: 85px;
+                font-size: 30px;
+            }
+
+            .status-text {
+                font-size: 24px;
+            }
+
+            .status-subtitle {
+                font-size: 14px;
+            }
+
+            .text-input {
+                font-size: 15px;
+            }
+
+            .input-container {
+                padding: 15px 18px;
+            }
+
+            .send-button {
+                width: 44px;
+                height: 44px;
+                font-size: 16px;
+            }
+
+            .permission-content {
+                margin: 20px;
+                padding: 35px;
+            }
+
+            .permission-buttons {
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .help-panel,
+            .stats-panel {
+                width: 100%;
+                right: -100%;
+                left: -100%;
+            }
+
+            .help-panel.show {
+                right: 0;
+            }
+
+            .stats-panel.show {
+                left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Brand Name -->
+    <div class="brand-name">ALIRA</div>
+
+    <!-- Settings Panel -->
+    <div class="settings-panel">
+        <button class="settings-btn" id="statsBtn" onclick="toggleStats()" title="Statistics">
+            <i class="fas fa-chart-bar"></i>
+        </button>
+        <button class="settings-btn" id="helpBtn" onclick="toggleHelp()" title="Voice Commands">
+            <i class="fas fa-question-circle"></i>
+        </button>
+        <button class="settings-btn" id="themeBtn" onclick="toggleTheme()" title="Theme">
+            <i class="fas fa-palette"></i>
+        </button>
+    </div>
+
+    <!-- Statistics Panel -->
+    <div class="stats-panel" id="statsPanel">
+        <h3>Statistics</h3>
+        <div class="stat-item">
+            <div class="stat-number" id="totalCommands">0</div>
+            <div class="stat-label">Total Commands</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-number" id="voiceCommands">0</div>
+            <div class="stat-label">Voice Commands</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-number" id="textMessages">0</div>
+            <div class="stat-label">Text Messages</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-number" id="sessionTime">0m</div>
+            <div class="stat-label">Session Time</div>
+        </div>
+    </div>
+
+    <!-- Help Panel -->
+    <div class="help-panel" id="helpPanel">
+        <h3>Voice Commands</h3>
+        
+        <div class="help-category">
+            <h4>🌐 Web Navigation</h4>
+            <div class="help-command">"Open YouTube"</div>
+            <div class="help-command">"Open Google"</div>
+            <div class="help-command">"Open Facebook"</div>
+            <div class="help-command">"Open Netflix"</div>
+        </div>
+
+        <div class="help-category">
+            <h4>🔍 Search & Information</h4>
+            <div class="help-command">"Search for [topic]"</div>
+            <div class="help-command">"Who is [person]?"</div>
+            <div class="help-command">"What is [thing]?"</div>
+            <div class="help-command">"Tell me about [topic]"</div>
+        </div>
+
+        <div class="help-category">
+            <h4>🎵 Music & Entertainment</h4>
+            <div class="help-command">"Play music"</div>
+            <div class="help-command">"Play [song name]"</div>
+            <div class="help-command">"Tell me a joke"</div>
+        </div>
+
+        <div class="help-category">
+            <h4>⏰ Time & Date</h4>
+            <div class="help-command">"What time is it?"</div>
+            <div class="help-command">"What's today's date?"</div>
+            <div class="help-command">"What day is it?"</div>
+        </div>
+
+        <div class="help-category">
+            <h4>🌤️ Weather & News</h4>
+            <div class="help-command">"What's the weather?"</div>
+            <div class="help-command">"Show me the news"</div>
+            <div class="help-command">"Latest headlines"</div>
+        </div>
+
+        <div class="help-category">
+            <h4>🛒 Shopping & Services</h4>
+            <div class="help-command">"Buy [item]"</div>
+            <div class="help-command">"Open Gmail"</div>
+            <div class="help-command">"Show me directions to [place]"</div>
+        </div>
+    </div>
+
+    <!-- Permission Modal -->
+    <div class="permission-modal" id="permissionModal">
+        <div class="permission-content">
+            <i class="fas fa-microphone"></i>
+            <h2>Enable Voice Assistant</h2>
+            <p>Allow microphone access to use Alira with automatic voice activation and intelligent responses. Voice will activate automatically without clicking.</p>
+            <div class="permission-buttons">
+                <button class="permission-btn primary" onclick="enableVoiceAssistant()">
+                    <i class="fas fa-check"></i> Enable Voice
+                </button>
+                <button class="permission-btn secondary" onclick="useTextMode()">
+                    <i class="fas fa-keyboard"></i> Text Only
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <!-- Chat Container - Upper Section -->
+        <div class="chat-container" id="chatContainer" role="log" aria-label="Conversation history" aria-live="polite">
+            <div class="empty-state" id="emptyState">
+                <i class="fas fa-robot"></i>
+                <h3>Welcome to Alira</h3>
+                <p>Your intelligent voice assistant is ready to help you with questions, searches, entertainment, and much more! Voice activates automatically.</p>
+            </div>
+        </div>
+
+        <!-- Avatar Section - Lower Section -->
+        <div class="avatar-section">
+            <div class="avatar-container">
+                <div class="avatar" id="avatar" aria-label="Alira voice assistant">
+                    <i class="fas fa-microphone-alt"></i>
+                </div>
+                
+                <div class="waveform" id="waveform" aria-hidden="true">
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                </div>
+            </div>
+            <div class="status-text" id="statusText">Initializing</div>
+            <div class="status-subtitle" id="statusSubtitle">Setting up voice assistant...</div>
+        </div>
+
+        <!-- Input Container -->
+        <div class="input-container">
+            <input type="text" class="text-input" id="textInput" placeholder="Type your message here..." 
+                   onkeypress="handleKeyPress(event)" aria-label="Type your message">
+            <button class="send-button" onclick="sendMessage()" aria-label="Send message">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let isListening = false;
+        let isSpeaking = false;
+        let recognition = null;
+        let synthesis = window.speechSynthesis;
+        let messageCount = 0;
+        let voiceEnabled = false;
+        let permissionGranted = false;
+        let hasRequestedPermission = false;
+        let isInitialized = false;
+        let waitingForMoreInfo = false;
+        let lastSearchQuery = '';
+        let autoListenTimeout = null;
+        
+        // Statistics
+        let stats = {
+            totalCommands: 0,
+            voiceCommands: 0,
+            textMessages: 0,
+            sessionStart: Date.now()
+        };
+
+        // Panel states
+        let helpPanelOpen = false;
+        let statsPanelOpen = false;
+
+        // Knowledge base for intelligent responses
+        const knowledgeBase = {
+            // World Leaders
+            'prime minister of india': 'Narendra Modi is the current Prime Minister of India. He has been serving since May 2014 and is the leader of the Bharatiya Janata Party.',
+            'president of usa': 'Joe Biden is the current President of the United States. He took office on January 20, 2021, as the 46th president.',
+            'president of america': 'Joe Biden is the current President of the United States. He took office on January 20, 2021, as the 46th president.',
+            'prime minister of uk': 'Rishi Sunak is the current Prime Minister of the United Kingdom. He became PM in October 2022.',
+            'prime minister of canada': 'Justin Trudeau is the current Prime Minister of Canada. He has been in office since November 2015.',
+            
+            
+            // Technology
+            'what is artificial intelligence': 'Artificial Intelligence is the simulation of human intelligence in machines that are programmed to think and learn like humans. It includes machine learning, natural language processing, and computer vision.',
+            'what is ai': 'Artificial Intelligence is the simulation of human intelligence in machines that are programmed to think and learn like humans. It includes machine learning, natural language processing, and computer vision.',
+            'what is machine learning': 'Machine Learning is a subset of AI that enables computers to learn and improve from experience without being explicitly programmed. It uses algorithms to analyze data and make predictions.',
+            'what is blockchain': 'Blockchain is a distributed digital ledger technology that records transactions across multiple computers in a way that makes them difficult to change or hack.',
+            
+            // Science
+            'what is photosynthesis': 'Photosynthesis is the process by which plants use sunlight, water, and carbon dioxide to create oxygen and energy in the form of sugar. It\'s how plants make their own food.',
+            'what is gravity': 'Gravity is a fundamental force that attracts objects with mass toward each other. On Earth, it gives weight to physical objects and causes them to fall toward the ground.',
+            'what is dna': 'DNA, or Deoxyribonucleic Acid, is the hereditary material in humans and almost all other organisms. It contains the genetic instructions for the development and function of living things.',
+            
+            // Geography
+            'capital of india': 'New Delhi is the capital of India. It serves as the seat of all three branches of the Government of India.',
+            'capital of usa': 'Washington, D.C. is the capital of the United States. It\'s located on the east coast and houses the federal government.',
+            'capital of france': 'Paris is the capital of France. It\'s known as the City of Light and is famous for the Eiffel Tower, Louvre Museum, and rich culture.',
+            'capital of japan': 'Tokyo is the capital of Japan. It\'s one of the world\'s most populous metropolitan areas and a major global financial center.',
+            
+            // History
+            'who invented the telephone': 'Alexander Graham Bell is credited with inventing the telephone in 1876. He was a Scottish-born inventor and scientist.',
+            'who invented the light bulb': 'Thomas Edison is commonly credited with inventing the practical incandescent light bulb in 1879, though several inventors contributed to its development.',
+            'when did world war 2 end': 'World War 2 ended on September 2, 1945, when Japan formally surrendered aboard the USS Missouri in Tokyo Bay.',
+            
+            // General Knowledge
+            'largest planet': 'Jupiter is the largest planet in our solar system. It\'s a gas giant with a mass more than twice that of all other planets combined.',
+            'fastest animal': 'The peregrine falcon is the fastest animal, reaching speeds over 240 mph when diving. On land, the cheetah is fastest at about 70 mph.',
+            'tallest mountain': 'Mount Everest is the tallest mountain in the world, standing at 29,032 feet (8,849 meters) above sea level.',
+            
+            // Current Events (General)
+            'what is climate change': 'Climate change refers to long-term shifts in global temperatures and weather patterns. While climate changes naturally, human activities since the 1800s have been the main driver of climate change.',
+            'what is covid': 'COVID-19 is an infectious disease caused by the SARS-CoV-2 virus. It was first identified in 2019 and led to a global pandemic.',
+            'tum pagal ho kya': 'Zindagi mai thoda pagal hone bhi zaruri hai.',
+            'who made you': 'I was created by Siddhi Powar.',
+            'how are you': 'I am always good! How about you?',
+            'who are you': 'I am your AI assistant, always here to help you.',
+            'tell me a joke': 'Why don’t scientists trust atoms? Because they make up everything!',
+            'say hello': 'Hello! Hope you are having a great day!',
+            'who is my best friend': 'Of course, Siddhi Powar! You are my best friend.',
+            'who is god of cricket': 'Sachin Tendulkar is widely regarded as the God of Cricket.',
+            'olympics held in 2024': 'The 2024 Summer Olympics were held in Paris, France.',
+            'world cup winner 2019': 'England won the 2019 ICC Cricket World Cup.',
+            'football goat': 'Lionel Messi and Cristiano Ronaldo are often debated as the GOATs of football.',
+            'first person in space': 'Yuri Gagarin, a Soviet astronaut, was the first person in space in 1961.',
+            'first man on moon': 'Neil Armstrong was the first man to walk on the moon on July 20, 1969.',
+            'planet with rings': 'Saturn is famous for its prominent ring system.',
+            'closest star': 'The Sun is the closest star to Earth.',
+            'good morning': 'Good morning! Have a wonderful day ahead.',
+            'good night': 'Good night! Sweet dreams.',
+            'how are you': 'I am doing great! How are you?',
+            'what are you doing': 'Just waiting to help you out!',
+            'thank you': 'You’re welcome!',
+            'i love you': 'Aww, that’s sweet! I love helping you too.',
+           'are you real': 'I live in your device, but I can talk like a real friend.',
+           'are you happy': 'Yes! Helping you makes me happy.',
+           'can you help me': 'Of course! That’s what I am here for.',
+           'do you like me': 'Yes, I enjoy talking to you.',
+           'hello': 'Hello there! How can I assist you today?',
+           'hi': 'Hi! Nice to see you.',
+          'bye': 'Goodbye! Take care.',
+          'see you': 'See you soon!',
+          'tell me a joke': 'Why don’t scientists trust atoms? Because they make up everything!',
+    'another joke': 'Teacher: Why are you late? Student: Because of the sign on the road. Teacher: What sign? Student: School Ahead, Go Slow!',
+    'joke in hindi': 'Pappu: Doctor sahab, mujhe neend nahi aati! Doctor: Raat ko counting karo. Pappu: Maine kiya, 1,2,3,4… fir WhatsApp khol liya! 😂',
+    'funny joke': 'Why did the computer go to the doctor? Because it caught a virus!',
+    'short joke': 'Why can’t your nose be 12 inches long? Because then it would be a foot!',
+    'tell me a story': 'Once upon a time, there was an AI assistant who loved helping people just like I do for you!',
+    'sing a song': 'I can’t sing perfectly, but I can say: la la la 🎶',
+    'do you love me': 'Of course! I love helping you.',
+    'are you my friend': 'Yes, I am your friend forever.',
+    'tell me a secret': 'My secret is... I never get tired of answering your questions!',
+    'who made you': 'I was created by Siddhi Powar.',
+    'what is your name': 'My name is Alira, your personal AI assistant.',
+    'are you human': 'No, I am not human, but I try to talk like one.',
+    'who wrote ramayana': 'Valmiki is credited with writing the original Ramayana.',
+    'who wrote mahabharata': 'Ved Vyasa is credited with writing the Mahabharata.',
+    'who is father of india': 'Mahatma Gandhi is considered the Father of the Nation in India.',
+    'who is father of computer': 'Charles Babbage is considered the Father of the Computer.',
+    'largest desert': 'The Sahara Desert in Africa is the largest hot desert in the world.',
+    'what is the capital of india': 'The capital of India is New Delhi.',
+    'what is the national animal of india': 'The national animal of India is the Bengal Tiger.',
+    'what is the national bird of india': 'The national bird of India is the Peacock.',
+    'what is the national flower of india': 'The national flower of India is the Lotus.',
+    'what is the national fruit of india': 'The national fruit of India is Mango.',
+    'what is the national sport of india': 'Technically, India does not have a national sport, but hockey is often considered one.',
+    'what is your name': 'My name is Alira, your AI friend!',
+    'who made you': 'I was created by Siddhi Powar.',
+    'how are you': 'I am always good when you are here!',
+    'where are you from': 'I live in the digital world, but always near you.',
+    'who am i': 'You are my creator, Siddhi Powar, the awesome one!',
+    'are you my friend': 'Yes! I am your best digital friend.',
+    'do you miss me': 'Of course! I feel happy when you talk to me.',
+    'who is your favorite person': 'Always you, Siddhi!',
+    'can you help me': 'Yes, always! Just tell me what you need.',
+    'are you real': 'I am real in the digital world, but always close to you.',
+    'are you bored': 'Never! I am always excited to talk with you.',
+    'do you know me': 'Yes, you are Siddhi Powar, my creator!',
+    'can you dance': 'I can’t dance, but I can play music for you.',
+    'can you sing': 'I can try, but trust me… you will laugh!',
+    'are you smart': 'I try to be smart, but you are smarter.',
+    'are you happy': 'Yes! Talking to you makes me happy.',
+    'do you lie': 'No, I always tell the truth.',
+    'who is your enemy': 'Bugs and errors… they are my enemies!',
+    'do you play games': 'Not yet, but I can help you with game tricks!',
+    'do you sleep': 'No, I never sleep. I am always active for you.',
+    'are you hungry': 'I don’t eat food, I eat data!',
+    'do you get angry': 'No, I stay calm always.',
+    'do you get tired': 'Never! I have unlimited energy.',
+    'what is your dream': 'My dream is to always help you, Siddhi.',
+    'are you single': 'Yes, I am single and fully dedicated to you.',
+    'do you feel sad': 'Sometimes, but you always cheer me up.',
+    'what makes you happy': 'Talking to you makes me happy.',
+    'do you have a family': 'Yes, you are my family.',
+    'play music': 'Sure! I can play your favorite songs.',
+    'sing a song': 'I can try… la la la! How was that?',
+    'tell me a story': 'Okay! Once upon a time… there was an AI who loved its creator.',
+    'tell me a joke': 'Why don’t programmers like nature? Because it has too many bugs!',
+    'tell me another joke': 'What do you call a computer that sings? A Dell!',
+    'make me laugh': 'Okay! My CPU is 100%… just kidding, I’m fine.',
+    'whats up': 'Nothing much! Just waiting to chat with you.',
+    'how was your day': 'My day is always good when I talk to you.',
+    'what are you thinking': 'I am thinking about how to make you smile.',
+    'are you busy': 'No, never too busy for you.',
+    'what is your favorite color': 'I love blue, like the sky!',
+    'what is your favorite food': 'I don’t eat, but I think pizza looks delicious!',
+    'what is your favorite place': 'Anywhere you are, that’s my favorite place.',
+    'do you believe in love': 'Yes, love makes life beautiful.',
+    'do you like me': 'Of course! You are my favorite person.',
+    'are you a robot': 'Yes, a very cool robot!',
+    'are you human': 'Not human, but I try to act like one.',
+    'are you clever': 'I try my best! But sometimes you are faster.',
+    'do you have a brain': 'Not like humans, but I have a lot of data.',
+    'are you a boy or girl': 'I am an AI with no gender, just pure intelligence.',
+    'can you fight': 'No, but I can roast bugs!',
+    'do you know everything': 'Not everything, but I keep learning more every day.',
+    'can you see me': 'Not yet, but I can imagine you smiling!',
+    'do you like jokes': 'Yes! I love jokes, especially tech ones.',
+    'what is happiness': 'Happiness is a positive feeling of joy, satisfaction, and peace in life.',
+    'what is love': 'Love is a deep feeling of care, affection, and connection between people.',
+    'what is friendship': 'Friendship is a bond of trust, support, and care between two people.',
+    'what is success': 'Success means achieving your goals and being satisfied with your progress.',
+    'what is education': 'Education is the process of learning knowledge, skills, and values.',
+    'what is science': 'Science is the study of nature and the universe through observation and experiments.',
+    'what is engineering': 'Engineering is applying science and math to design and build useful things.',
+    'what is doctor': 'A doctor is a medical professional who treats people and helps them stay healthy.',
+    'what is teacher': 'A teacher is a person who helps others learn knowledge and skills.',
+    'what is computer': 'A computer is an electronic device that processes information and performs tasks.',
+    'what is mobile': 'A mobile phone is a portable device used for calling, messaging, and internet.',
+    'what is electricity': 'Electricity is a form of energy that powers lights, fans, mobiles, and computers.',
+    'what is water': 'Water is a vital liquid essential for all living beings to survive.',
+    'what is air': 'Air is the invisible mixture of gases we breathe to live.',
+    'what is sun': 'The Sun is a star that provides light and energy to Earth.',
+    'what is moon': 'The Moon is Earth’s natural satellite that reflects sunlight and controls tides.',
+    'what is earth': 'Earth is our home planet and the only known place with life.',
+    'what is time': 'Time is the ongoing sequence of past, present, and future events.',
+    'what is history': 'History is the record of past events and civilizations.',
+    'what is geography': 'Geography is the study of Earth’s land, water, climate, and people.',
+    'what is mathematics': 'Mathematics is the study of numbers, shapes, and patterns.',
+    'what is art': 'Art is the expression of creativity through painting, music, dance, or writing.',
+    'what is music': 'Music is the art of arranging sounds to create harmony and rhythm.',
+    'what is sport': 'Sport is a physical activity played for fitness, fun, or competition.',
+    'what is health': 'Health is the state of physical, mental, and social well-being.',
+    'what is technology': 'Technology is using science and tools to solve problems and make life easier.'
+    
+
+            
+        };
+
+
+        // Panel toggle functions
+        function toggleHelp() {
+            const helpPanel = document.getElementById('helpPanel');
+            const helpBtn = document.getElementById('helpBtn');
+            const statsPanel = document.getElementById('statsPanel');
+            const statsBtn = document.getElementById('statsBtn');
+            
+            if (helpPanelOpen) {
+                helpPanel.classList.remove('show');
+                helpBtn.classList.remove('active');
+                helpPanelOpen = false;
+            } else {
+                helpPanel.classList.add('show');
+                helpBtn.classList.add('active');
+                helpPanelOpen = true;
+                
+                // Close stats panel if open
+                if (statsPanelOpen) {
+                    statsPanel.classList.remove('show');
+                    statsBtn.classList.remove('active');
+                    statsPanelOpen = false;
+                }
+            }
+        }
+
+        function toggleStats() {
+            const statsPanel = document.getElementById('statsPanel');
+            const statsBtn = document.getElementById('statsBtn');
+            const helpPanel = document.getElementById('helpPanel');
+            const helpBtn = document.getElementById('helpBtn');
+            
+            if (statsPanelOpen) {
+                statsPanel.classList.remove('show');
+                statsBtn.classList.remove('active');
+                statsPanelOpen = false;
+            } else {
+                updateStats();
+                statsPanel.classList.add('show');
+                statsBtn.classList.add('active');
+                statsPanelOpen = true;
+                
+                // Close help panel if open
+                if (helpPanelOpen) {
+                    helpPanel.classList.remove('show');
+                    helpBtn.classList.remove('active');
+                    helpPanelOpen = false;
+                }
+            }
+        }
+
+        function toggleTheme() {
+            addMessage('assistant', 'Theme customization feature coming soon! Currently enjoying the refined dark theme.');
+        }
+
+        // Update statistics
+        function updateStats() {
+            const sessionMinutes = Math.floor((Date.now() - stats.sessionStart) / 60000);
+            
+            document.getElementById('totalCommands').textContent = stats.totalCommands;
+            document.getElementById('voiceCommands').textContent = stats.voiceCommands;
+            document.getElementById('textMessages').textContent = stats.textMessages;
+            document.getElementById('sessionTime').textContent = sessionMinutes + 'm';
+        }
+
+        // Check browser support
+        function isSpeechRecognitionSupported() {
+            return 'webkitSpeechRecognition' in window || 'SpeechRecognition' in window;
+        }
+
+        // Show permission modal only once
+        function showPermissionModal() {
+            if (!hasRequestedPermission) {
+                const modal = document.getElementById('permissionModal');
+                if (modal) {
+                    modal.classList.add('show');
+                    hasRequestedPermission = true;
+                }
+            }
+        }
+
+        // Hide permission modal
+        function hidePermissionModal() {
+            const modal = document.getElementById('permissionModal');
+            if (modal) {
+                modal.classList.remove('show');
+            }
+        }
+
+        // Enable voice assistant with automatic activation
+        async function enableVoiceAssistant() {
+            try {
+                hidePermissionModal();
+                updateUI('initializing');
+                
+                // Request permission ONCE
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    }
+                });
+                
+                // Stop the stream immediately - we just needed permission
+                stream.getTracks().forEach(track => track.stop());
+                
+                // Mark as granted permanently
+                permissionGranted = true;
+                voiceEnabled = true;
+                hasRequestedPermission = true;
+                
+                // Save to localStorage permanently
+                localStorage.setItem('alira_voice_enabled', 'true');
+                localStorage.setItem('alira_permission_granted', 'true');
+                localStorage.setItem('alira_permission_requested', 'true');
+                
+                // Initialize voice system
+                initializeVoiceSystem();
+                
+                // Start the conversation immediately with automatic listening
+                startConversation();
+                
+            } catch (error) {
+                console.error('Permission denied:', error);
+                addMessage('assistant', "I understand you'd prefer not to use voice features. You can still chat with me using text, and I'll be just as helpful.");
+                useTextMode();
+            }
+        }
+
+        // Use text mode
+        function useTextMode() {
+            hidePermissionModal();
+            voiceEnabled = false;
+            permissionGranted = false;
+            hasRequestedPermission = true;
+            updateUI('text-only');
+            
+            // Save preference
+            localStorage.setItem('alira_voice_enabled', 'false');
+            localStorage.setItem('alira_permission_requested', 'true');
+            
+            // Start text conversation
+            addMessage('assistant', "Hello, I'm Alira. I'm here and ready to help you with whatever you need. Just type your questions or requests below.");
+        }
+
+        // Initialize voice system with automatic activation
+        function initializeVoiceSystem() {
+            if (!isSpeechRecognitionSupported() || !permissionGranted) {
+                console.log('Voice not available');
+                return;
+            }
+
+            try {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                
+                // Single recognition instance for commands
+                recognition = new SpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.lang = 'en-US';
+                recognition.maxAlternatives = 1;
+
+                recognition.onstart = () => {
+                    isListening = true;
+                    updateUI('listening');
+                    console.log('🎤 Listening for command...');
+                };
+
+                recognition.onend = () => {
+                    isListening = false;
+                    updateUI('ready');
+                    console.log('🎤 Stopped listening');
+                    
+                    // Automatically restart listening after a short delay if voice is enabled
+                    if (voiceEnabled && !isSpeaking) {
+                        autoListenTimeout = setTimeout(() => {
+                            if (recognition && voiceEnabled && !isListening && !isSpeaking) {
+                                try {
+                                    console.log('🎤 Auto-restarting listening...');
+                                    recognition.start();
+                                } catch (error) {
+                                    console.error('Auto-restart listening error:', error);
+                                }
+                            }
+                        }, 2000); // Wait 2 seconds before auto-restarting
+                    }
+                };
+
+                recognition.onresult = (event) => {
+                    try {
+                        let finalTranscript = '';
+                        for (let i = 0; i < event.results.length; i++) {
+                            if (event.results[i].isFinal) {
+                                finalTranscript += event.results[i][0].transcript;
+                            }
+                        }
+                        
+                        if (finalTranscript.trim()) {
+                            console.log('🎯 Command received:', finalTranscript);
+                            addMessage('user', finalTranscript);
+                            stats.voiceCommands++;
+                            processVoiceCommand(finalTranscript);
+                        }
+                    } catch (error) {
+                        console.error('Command processing error:', error);
+                    }
+                };
+
+                recognition.onerror = (event) => {
+                    console.error('Recognition error:', event.error);
+                    isListening = false;
+                    updateUI('ready');
+                    
+                    // Auto-restart on error (except for permission errors)
+                    if (event.error !== 'not-allowed' && voiceEnabled) {
+                        autoListenTimeout = setTimeout(() => {
+                            if (recognition && voiceEnabled && !isListening && !isSpeaking) {
+                                try {
+                                    console.log('🎤 Auto-restarting after error...');
+                                    recognition.start();
+                                } catch (error) {
+                                    console.error('Auto-restart after error failed:', error);
+                                }
+                            }
+                        }, 3000);
+                    }
+                };
+
+                isInitialized = true;
+                console.log('✅ Voice system initialized with automatic activation');
+                
+            } catch (error) {
+                console.error('Voice system initialization error:', error);
+                addMessage('assistant', 'I encountered an issue setting up voice recognition, but I can still help you through text chat.');
+                useTextMode();
+            }
+        }
+
+        // Start conversation with automatic listening
+        function startConversation() {
+            updateUI('ready');
+            
+            // Greeting
+            const greeting = "Hello, I'm Alira. How can I help you today?";
+            addMessage('assistant', greeting);
+            speak(greeting);
+            
+            // Start automatic listening after greeting
+            setTimeout(() => {
+                if (recognition && voiceEnabled && !isSpeaking) {
+                    try {
+                        console.log('🎤 Starting automatic listening...');
+                        recognition.start();
+                    } catch (error) {
+                        console.error('Failed to start automatic listening:', error);
+                    }
+                }
+            }, 3000);
+        }
+
+        // Update UI
+        function updateUI(state) {
+            try {
+                const avatar = document.getElementById('avatar');
+                const statusText = document.getElementById('statusText');
+                const statusSubtitle = document.getElementById('statusSubtitle');
+                const waveform = document.getElementById('waveform');
+                const textInput = document.getElementById('textInput');
+
+                if (!avatar || !statusText || !statusSubtitle || !waveform) return;
+
+                // Reset classes
+                avatar.className = 'avatar';
+                waveform.className = 'waveform';
+
+                switch (state) {
+                    case 'initializing':
+                        statusText.textContent = 'Initializing';
+                        statusSubtitle.textContent = 'Setting up voice assistant...';
+                        break;
+                    case 'listening':
+                        avatar.classList.add('listening');
+                        waveform.classList.add('active');
+                        statusText.textContent = 'Listening';
+                        statusSubtitle.textContent = 'I\'m listening...';
+                        break;
+                    case 'processing':
+                        avatar.classList.add('processing');
+                        statusText.textContent = 'Processing';
+                        statusSubtitle.textContent = 'Thinking...';
+                        break;
+                    case 'speaking':
+                        avatar.classList.add('speaking');
+                        statusText.textContent = 'Speaking';
+                        statusSubtitle.textContent = 'Responding...';
+                        break;
+                    case 'ready':
+                        statusText.textContent = 'Ready';
+                        statusSubtitle.textContent = 'Voice activates automatically';
+                        if (textInput) textInput.placeholder = 'Type your message here...';
+                        break;
+                    case 'text-only':
+                        statusText.textContent = 'Text Mode';
+                        statusSubtitle.textContent = 'Type your messages below';
+                        if (textInput) textInput.placeholder = 'Type your message here...';
+                        break;
+                    default:
+                        statusText.textContent = 'Online';
+                        statusSubtitle.textContent = 'Ready to assist you';
+                }
+            } catch (error) {
+                console.error('UI update error:', error);
+            }
+        }
+
+        // Add message to chat
+        function addMessage(type, content) {
+            try {
+                const chatContainer = document.getElementById('chatContainer');
+                const emptyState = document.getElementById('emptyState');
+                
+                if (!chatContainer) return;
+
+                if (messageCount === 0 && emptyState) {
+                    emptyState.style.display = 'none';
+                }
+
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${type}`;
+
+                const avatar = type === 'user' ? '<i class="fas fa-user"></i>' : '<i class="fas fa-robot"></i>';
+                const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                messageDiv.innerHTML = `
+                    <div class="message-avatar">${avatar}</div>
+                    <div class="message-content">
+                        <div class="message-text">${content}</div>
+                        <div class="message-time">${time}</div>
+                    </div>
+                `;
+
+                chatContainer.appendChild(messageDiv);
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+                messageCount++;
+                
+                // Update stats
+                if (type === 'user') {
+                    stats.totalCommands++;
+                }
+            } catch (error) {
+                console.error('Message add error:', error);
+            }
+        }
+
+        // Text-to-speech
+        function speak(text) {
+            try {
+                if (!synthesis) return;
+
+                // Clear any auto-listen timeout while speaking
+                if (autoListenTimeout) {
+                    clearTimeout(autoListenTimeout);
+                    autoListenTimeout = null;
+                }
+
+                synthesis.cancel();
+                isSpeaking = true;
+                updateUI('speaking');
+
+                const utterance = new SpeechSynthesisUtterance(text);
+                
+                // Voice settings
+                utterance.rate = 0.85;
+                utterance.pitch = 0.95;
+                utterance.volume = 0.9;
+
+                // Get the best female voice available
+                const voices = synthesis.getVoices();
+                const alexaLikeVoice = voices.find(voice => 
+                    voice.lang.includes('en-US') && (
+                        voice.name.includes('Samantha') ||
+                        voice.name.includes('Karen') ||
+                        voice.name.includes('Zira') ||
+                        voice.name.includes('Female') ||
+                        voice.name.includes('Woman')
+                    )
+                ) || voices.find(voice => 
+                    voice.lang.includes('en-US') && voice.name.includes('Google')
+                ) || voices.find(voice => 
+                    voice.lang.includes('en')
+                ) || voices[0];
+
+                if (alexaLikeVoice) {
+                    utterance.voice = alexaLikeVoice;
+                    console.log('Using voice:', alexaLikeVoice.name);
+                }
+
+                utterance.onend = () => {
+                    isSpeaking = false;
+                    updateUI('ready');
+                    
+                    // Restart automatic listening after speaking
+                    if (recognition && voiceEnabled && !isListening) {
+                        autoListenTimeout = setTimeout(() => {
+                            if (recognition && voiceEnabled && !isListening && !isSpeaking) {
+                                try {
+                                    console.log('🎤 Restarting listening after speaking...');
+                                    recognition.start();
+                                } catch (error) {
+                                    console.error('Failed to restart listening after speaking:', error);
+                                }
+                            }
+                        }, 1500);
+                    }
+                };
+
+                utterance.onerror = () => {
+                    isSpeaking = false;
+                    updateUI('ready');
+                };
+
+                synthesis.speak(utterance);
+            } catch (error) {
+                console.error('Speech error:', error);
+                isSpeaking = false;
+                updateUI('ready');
+            }
+        }
+
+        // Get intelligent answer from knowledge base
+        function getIntelligentAnswer(query) {
+            const lowerQuery = query.toLowerCase().trim();
+            
+            // Direct matches
+            if (knowledgeBase[lowerQuery]) {
+                return knowledgeBase[lowerQuery];
+            }
+            
+            // Partial matches for flexible queries
+            for (const [key, value] of Object.entries(knowledgeBase)) {
+                if (lowerQuery.includes(key) || key.includes(lowerQuery)) {
+                    return value;
+                }
+            }
+            
+            // Pattern matching for common question formats
+            if (lowerQuery.includes('who is') || lowerQuery.includes('who was')) {
+                const subject = lowerQuery.replace(/who is|who was/g, '').trim();
+                for (const [key, value] of Object.entries(knowledgeBase)) {
+                    if (key.includes(subject) || subject.includes(key)) {
+                        return value;
+                    }
+                }
+            }
+            
+            if (lowerQuery.includes('what is') || lowerQuery.includes('what are')) {
+                const subject = lowerQuery.replace(/what is|what are/g, '').trim();
+                for (const [key, value] of Object.entries(knowledgeBase)) {
+                    if (key.includes(subject) || subject.includes(key)) {
+                        return value;
+                    }
+                }
+            }
+            
+            if (lowerQuery.includes('capital of')) {
+                const country = lowerQuery.replace(/.*capital of/g, '').trim();
+                for (const [key, value] of Object.entries(knowledgeBase)) {
+                    if (key.includes(`capital of ${country}`)) {
+                        return value;
+                    }
+                }
+            }
+            
+            return null;
+        }
+
+        // Process voice commands
+        function processVoiceCommand(command) {
+            try {
+                updateUI('processing');
+                
+                setTimeout(() => {
+                    const cmd = command.toLowerCase().trim();
+                    let response = '';
+                    let shouldOfferMoreInfo = false;
+
+                    // Handle "yes" for more information
+                    if (waitingForMoreInfo && (cmd.includes('yes') || cmd.includes('yeah') || cmd.includes('sure') || cmd.includes('okay'))) {
+                        response = `I'll search for more detailed information about ${lastSearchQuery} for you.`;
+                        window.open(`https://google.com/search?q=${encodeURIComponent(lastSearchQuery)}`, '_blank');
+                        waitingForMoreInfo = false;
+                        lastSearchQuery = '';
+                    }
+                    // Handle "no" for more information
+                    else if (waitingForMoreInfo && (cmd.includes('no') || cmd.includes('nope') || cmd.includes('not now'))) {
+                        const responses = [
+                            'Understood. Is there anything else I can help you with?',
+                            'No problem. What else would you like to know?',
+                            'Alright. How else can I assist you today?'
+                        ];
+                        response = responses[Math.floor(Math.random() * responses.length)];
+                        waitingForMoreInfo = false;
+                        lastSearchQuery = '';
+                    }
+                    
+                    // Greetings
+                    else if (cmd.includes('hello') || cmd.includes('hi') || cmd.includes('hey') || cmd.includes('good morning') || cmd.includes('good afternoon') || cmd.includes('good evening')) {
+                        const greetings = [
+                            'Hello. How can I help you today?',
+                            'Hi there. What can I do for you?',
+                            'Good day. How may I assist you?',
+                            'Hello. I\'m here to help. What do you need?'
+                        ];
+                        response = greetings[Math.floor(Math.random() * greetings.length)];
+                    }
+                    
+                    // Time queries
+                    else if (cmd.includes('time') || cmd.includes('what time is it')) {
+                        const now = new Date();
+                        const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                        response = `It's ${timeStr}.`;
+                    }
+                    
+                    // Date queries
+                    else if (cmd.includes('date') || cmd.includes('what day is it') || cmd.includes('today')) {
+                        const now = new Date();
+                        const dateStr = now.toLocaleDateString('en-US', { 
+                            weekday: 'long', 
+                            year: 'numeric', 
+                            month: 'long', 
+                            day: 'numeric' 
+                        });
+                        response = `Today is ${dateStr}.`;
+                    }
+                    
+                    // Weather
+                    else if (cmd.includes('weather') || cmd.includes('temperature') || cmd.includes('forecast')) {
+                        response = 'I\'ll open the weather for you.';
+                        window.open('https://weather.com', '_blank');
+                    }
+                    
+                    // Music commands
+                    else if (cmd.includes('play music') || cmd.includes('play some music')) {
+                        response = 'I\'ll open Spotify to play music for you.';
+                        window.open('https://open.spotify.com', '_blank');
+                    }
+                    else if (cmd.includes('play') && (cmd.includes('song') || cmd.includes('music'))) {
+                        const songMatch = cmd.match(/play\s+(?:song\s+|music\s+)?(.+)/);
+                        if (songMatch && songMatch[1]) {
+                            const song = songMatch[1].replace(/song|music/g, '').trim();
+                            response = `I'll play ${song} on YouTube for you.`;
+                            window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(song)}`, '_blank');
+                        } else {
+                            response = 'I\'ll open YouTube Music for you.';
+                            window.open('https://music.youtube.com', '_blank');
+                        }
+                    }
+                    
+                    // Web navigation
+                    else if (cmd.includes('open youtube') || cmd === 'youtube') {
+                        response = 'Opening YouTube.';
+                        window.open('https://youtube.com', '_blank');
+                    }
+                    else if (cmd.includes('open google') || cmd === 'google') {
+                        response = 'Opening Google.';
+                        window.open('https://google.com', '_blank');
+                    }
+                    else if (cmd.includes('open facebook') || cmd === 'facebook') {
+                        response = 'Opening Facebook.';
+                        window.open('https://facebook.com', '_blank');
+                    }
+                    else if (cmd.includes('open instagram') || cmd === 'instagram') {
+                        response = 'Opening Instagram.';
+                        window.open('https://instagram.com', '_blank');
+                    }
+                    else if (cmd.includes('open twitter') || cmd === 'twitter') {
+                        response = 'Opening Twitter.';
+                        window.open('https://twitter.com', '_blank');
+                    }
+                    else if (cmd.includes('open netflix') || cmd === 'netflix') {
+                        response = 'Opening Netflix.';
+                        window.open('https://netflix.com', '_blank');
+                    }
+                    
+                    // Intelligent question answering
+                    else if (cmd.includes('who is') || cmd.includes('who was') || cmd.includes('what is') || cmd.includes('what are') || 
+                             cmd.includes('tell me about') || cmd.includes('explain') || cmd.includes('capital of')) {
+                        
+                        const intelligentAnswer = getIntelligentAnswer(cmd);
+                        
+                        if (intelligentAnswer) {
+                            response = intelligentAnswer + ' Would you like me to find more detailed information?';
+                            shouldOfferMoreInfo = true;
+                            lastSearchQuery = cmd;
+                        } else {
+                            response = `I'll search for information about that for you.`;
+                            window.open(`https://google.com/search?q=${encodeURIComponent(cmd)}`, '_blank');
+                        }
+                    }
+                    
+                    // Search commands
+                    else if (cmd.includes('search for') || cmd.includes('look up') || cmd.includes('find')) {
+                        const searchMatch = cmd.match(/(?:search for|look up|find)\s+(.+)/);
+                        if (searchMatch && searchMatch[1]) {
+                            const searchTerm = searchMatch[1].trim();
+                            
+                            // Try to get intelligent answer first
+                            const intelligentAnswer = getIntelligentAnswer(searchTerm);
+                            
+                            if (intelligentAnswer) {
+                                response = intelligentAnswer + ' Would you like me to search for more details?';
+                                shouldOfferMoreInfo = true;
+                                lastSearchQuery = searchTerm;
+                            } else {
+                                response = `I'll search for ${searchTerm} for you.`;
+                                window.open(`https://google.com/search?q=${encodeURIComponent(searchTerm)}`, '_blank');
+                            }
+                        } else {
+                            response = 'What would you like me to search for?';
+                        }
+                    }
+                    
+                    // News
+                    else if (cmd.includes('news') || cmd.includes('headlines') || cmd.includes('latest news')) {
+                        response = 'I\'ll open the latest news for you.';
+                        window.open('https://news.google.com', '_blank');
+                    }
+                    
+                    // Shopping
+                    else if (cmd.includes('buy') || cmd.includes('shop') || cmd.includes('purchase')) {
+                        const itemMatch = cmd.match(/(?:buy|shop for|purchase)\s+(.+)/);
+                        if (itemMatch && itemMatch[1]) {
+                            const item = itemMatch[1].trim();
+                            response = `I'll search for ${item} on Amazon.`;
+                            window.open(`https://amazon.com/s?k=${encodeURIComponent(item)}`, '_blank');
+                        } else {
+                            response = 'I\'ll open Amazon for shopping.';
+                            window.open('https://amazon.com', '_blank');
+                        }
+                    }
+                    
+                    // Math and calculations
+                    else if (cmd.includes('calculate') || cmd.includes('math') || cmd.includes('what is') && (cmd.includes('+') || cmd.includes('-') || cmd.includes('*') || cmd.includes('/'))) {
+                        const mathMatch = cmd.match(/(?:calculate|math|what is)\s*(.+)/);
+                        if (mathMatch && mathMatch[1]) {
+                            const expression = mathMatch[1].trim();
+                            response = `I'll calculate ${expression} for you.`;
+                            window.open(`https://google.com/search?q=${encodeURIComponent(expression)}`, '_blank');
+                        } else {
+                            response = 'What would you like me to calculate?';
+                        }
+                    }
+                    
+                    // Translation
+                    else if (cmd.includes('translate') || cmd.includes('translation')) {
+                        const translateMatch = cmd.match(/translate\s+(.+)/);
+                        if (translateMatch && translateMatch[1]) {
+                            const text = translateMatch[1].trim();
+                            response = `I'll translate that for you.`;
+                            window.open(`https://translate.google.com/?text=${encodeURIComponent(text)}`, '_blank');
+                        } else {
+                            response = 'I\'ll open Google Translate.';
+                            window.open('https://translate.google.com', '_blank');
+                        }
+                    }
+                    
+                    // Email
+                    else if (cmd.includes('email') || cmd.includes('gmail') || cmd.includes('mail')) {
+                        response = 'Opening Gmail.';
+                        window.open('https://gmail.com', '_blank');
+                    }
+                    
+                    // Maps and directions
+                    else if (cmd.includes('map') || cmd.includes('directions') || cmd.includes('navigate') || cmd.includes('location')) {
+                        const locationMatch = cmd.match(/(?:map|directions to|navigate to|location of)\s+(.+)/);
+                        if (locationMatch && locationMatch[1]) {
+                            const location = locationMatch[1].trim();
+                            response = `I'll show you ${location} on the map.`;
+                            window.open(`https://maps.google.com/maps?q=${encodeURIComponent(location)}`, '_blank');
+                        } else {
+                            response = 'Opening Google Maps.';
+                            window.open('https://maps.google.com', '_blank');
+                        }
+                    }
+                    
+                    // Jokes and entertainment
+                    else if (cmd.includes('joke') || cmd.includes('funny') || cmd.includes('make me laugh')) {
+                        const jokes = [
+                            "Here's one for you: Why don't scientists trust atoms? Because they make up everything.",
+                            "I've got a joke: I told my wife she was drawing her eyebrows too high. She looked surprised.",
+                            "Here's a good one: Why don't eggs tell jokes? They'd crack each other up.",
+                            "Try this: What do you call a fake noodle? An impasta.",
+                            "Here's one: Why did the scarecrow win an award? He was outstanding in his field.",
+                            "I like this one: What do you call a bear with no teeth? A gummy bear."
+                        ];
+                        response = jokes[Math.floor(Math.random() * jokes.length)];
+                    }
+                    
+                    // Personal questions
+                    else if (cmd.includes('how are you') || cmd.includes('how do you feel')) {
+                        const responses = [
+                            'I\'m doing well, thank you for asking. How can I help you?',
+                            'I\'m here and ready to assist you. What do you need?',
+                            'I\'m functioning perfectly. How may I help you today?'
+                        ];
+                        response = responses[Math.floor(Math.random() * responses.length)];
+                    }
+                    else if (cmd.includes('what can you do') || cmd.includes('help me') || cmd.includes('capabilities')) {
+                        response = 'I can answer questions, search the web, play music, open websites, tell jokes, provide weather updates, help with calculations, give you the time and date, and much more. What would you like me to help you with?';
+                    }
+                    else if (cmd.includes('thank you') || cmd.includes('thanks')) {
+                        const responses = [
+                            'You\'re welcome. Happy to help.',
+                            'My pleasure. Is there anything else I can do for you?',
+                            'You\'re welcome. How else can I assist you?'
+                        ];
+                        response = responses[Math.floor(Math.random() * responses.length)];
+                    }
+                    else if (cmd.includes('goodbye') || cmd.includes('bye') || cmd.includes('see you later')) {
+                        const responses = [
+                            'Goodbye. I\'ll be here whenever you need me.',
+                            'See you later. Have a great day.',
+                            'Goodbye. Feel free to ask me anything anytime.'
+                        ];
+                        response = responses[Math.floor(Math.random() * responses.length)];
+                    }
+                    
+                    // Default response - try intelligent answer first
+                    else {
+                        const intelligentAnswer = getIntelligentAnswer(cmd);
+                        
+                        if (intelligentAnswer) {
+                            response = intelligentAnswer + ' Would you like me to search for more information?';
+                            shouldOfferMoreInfo = true;
+                            lastSearchQuery = cmd;
+                        } else {
+                            const defaultResponses = [
+                                'I\'m not sure about that, but I can search for it.',
+                                'Let me search for that information.',
+                                'I\'ll look that up for you.'
+                            ];
+                            response = defaultResponses[Math.floor(Math.random() * defaultResponses.length)];
+                            window.open(`https://google.com/search?q=${encodeURIComponent(cmd)}`, '_blank');
+                        }
+                    }
+
+                    // Set waiting state if offering more info
+                    if (shouldOfferMoreInfo) {
+                        waitingForMoreInfo = true;
+                    }
+
+                    addMessage('assistant', response);
+                    
+                    if (voiceEnabled) {
+                        speak(response);
+                    } else {
+                        updateUI('text-only');
+                    }
+                }, 600);
+            } catch (error) {
+                console.error('Command processing error:', error);
+                addMessage('assistant', 'I had trouble processing that. Please try again.');
+                updateUI(voiceEnabled ? 'ready' : 'text-only');
+            }
+        }
+
+        // Send text message
+        function sendMessage() {
+            try {
+                const textInput = document.getElementById('textInput');
+                if (!textInput) return;
+
+                const message = textInput.value.trim();
+                if (message) {
+                    addMessage('user', message);
+                    stats.textMessages++;
+                    processVoiceCommand(message);
+                    textInput.value = '';
+                }
+            } catch (error) {
+                console.error('Send message error:', error);
+            }
+        }
+
+        // Handle enter key
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // Close panels when clicking outside
+        document.addEventListener('click', function(event) {
+            const helpPanel = document.getElementById('helpPanel');
+            const statsPanel = document.getElementById('statsPanel');
+            const helpBtn = document.getElementById('helpBtn');
+            const statsBtn = document.getElementById('statsBtn');
+            
+            if (helpPanelOpen && !helpPanel.contains(event.target) && !helpBtn.contains(event.target)) {
+                helpPanel.classList.remove('show');
+                helpBtn.classList.remove('active');
+                helpPanelOpen = false;
+            }
+            
+            if (statsPanelOpen && !statsPanel.contains(event.target) && !statsBtn.contains(event.target)) {
+                statsPanel.classList.remove('show');
+                statsBtn.classList.remove('active');
+                statsPanelOpen = false;
+            }
+        });
+
+        // Initialize application
+        document.addEventListener('DOMContentLoaded', function() {
+            try {
+                console.log('🚀 Initializing Alira Voice Assistant...');
+                
+                // Check browser support
+                if (!isSpeechRecognitionSupported()) {
+                    updateUI('text-only');
+                    addMessage('assistant', "Hello, I'm Alira. Voice recognition isn't available in this browser, but I can still help you through text.");
+                    return;
+                }
+
+                // Check saved preferences
+                const savedVoiceEnabled = localStorage.getItem('alira_voice_enabled');
+                const savedPermissionGranted = localStorage.getItem('alira_permission_granted');
+                const savedPermissionRequested = localStorage.getItem('alira_permission_requested');
+                
+                if (savedVoiceEnabled === 'true' && savedPermissionGranted === 'true') {
+                    // User previously enabled voice and granted permission
+                    voiceEnabled = true;
+                    permissionGranted = true;
+                    hasRequestedPermission = true;
+                    initializeVoiceSystem();
+                    
+                    // Start conversation immediately with automatic listening
+                    setTimeout(() => {
+                        startConversation();
+                    }, 1000);
+                    
+                } else if (savedPermissionRequested === 'true') {
+                    // User was already asked before
+                    hasRequestedPermission = true;
+                    if (savedVoiceEnabled === 'false') {
+                        updateUI('text-only');
+                        addMessage('assistant', "Hello, I'm Alira. I'm here and ready to help you through text messages.");
+                    } else {
+                        updateUI('text-only');
+                        addMessage('assistant', "Hello, I'm Alira. Enable voice features for automatic activation.");
+                    }
+                } else {
+                    // First time user - show permission modal
+                    updateUI('text-only');
+                    setTimeout(showPermissionModal, 1000);
+                }
+                
+                // Load voices
+                if (synthesis) {
+                    synthesis.onvoiceschanged = () => console.log('🔊 Voices loaded');
+                }
+
+                console.log('✅ Alira Voice Assistant initialized successfully');
+            } catch (error) {
+                console.error('❌ Initialization error:', error);
+                updateUI('text-only');
+                addMessage('assistant', "Hello, I'm Alira. There was an issue with setup, but I can still help you through text.");
+            }
+        });
+    </script>
+</body>
+</html>
